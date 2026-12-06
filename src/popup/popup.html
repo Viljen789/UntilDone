@@ -28,6 +28,20 @@
             <button
               type="button"
               class="icon-btn"
+              id="openHelpBtn"
+              title="Quickstart guide (?)"
+              aria-label="Quickstart guide"
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="10" cy="10" r="6.8" />
+                <path d="M8.1 7.9a2.1 2.1 0 0 1 3.9 1.1c0 1.4-2 1.7-2 2.8" />
+                <circle cx="10" cy="14" r="0.6" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="icon-btn"
               id="openHistoryBtn"
               title="History (H)"
               aria-label="Session History"
@@ -224,10 +238,10 @@
           <label class="flat-row switch-row" for="autoSendCheckbox">
             <div class="setting-copy">
               <span class="setting-title">Auto-send audit prompt</span>
-              <span class="setting-sub">Send the prompt as soon as it's pasted into the chat.</span>
+              <span class="setting-sub">Send automatically after pasting (off = paste only so you can attach proof).</span>
             </div>
             <span class="switch">
-              <input type="checkbox" id="autoSendCheckbox" checked />
+              <input type="checkbox" id="autoSendCheckbox" />
               <span class="switch-track"></span>
             </span>
           </label>

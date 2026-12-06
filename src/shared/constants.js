@@ -102,6 +102,7 @@ export const QUIZ_STORAGE_KEY = "untilDoneQuizState";
 export const GATED_TABS_SESSION_KEY = "untilDoneGatedTabs";
 export const QUIZ_PAGE_PATH = "/src/quiz/quiz.html";
 export const QUESTIONS_PAGE_PATH = "/src/questions/questions.html";
+export const WELCOME_PAGE_PATH = "/src/welcome/welcome.html";
 
 export const QUESTION_TYPES = {
   FLASHCARD: "flashcard",

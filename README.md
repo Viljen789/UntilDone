@@ -9,7 +9,8 @@ Goal-locked focus blocker verified by an end-of-session LLM audit — plus an op
 ### 1. Focus Lock (AI-Verified)
 - **Blocklist & Allowlist modes:** Block distracting sites (default blocklist includes YouTube, Reddit, X/Twitter, Instagram, TikTok) or restrict the entire web to only your allowed domains while keeping your AI verifiers accessible.
 - **Goal + Checklist contract:** Define what you are finishing and add completion criteria before locking.
-- **Automatic AI verification:** Supported verifiers (**Gemini**, **Claude**, and **ChatGPT**) are monitored automatically. Click a verifier button from the popup or blocked page to open/focus your chat, auto-paste the audit prompt, and optionally auto-send it. UntilDone parses the AI's structured response and unlocks automatically when your goal is verified—or shows remaining items if your work isn't done yet.
+- **Automatic AI verification:** Supported verifiers (**Gemini**, **Claude**, and **ChatGPT**) are monitored automatically. Click a verifier button from the popup or blocked page to open/focus your chat and auto-paste the audit prompt so you can attach work or context before pressing Enter (an optional **Auto-send audit prompt** toggle in Preferences is off by default). UntilDone parses the AI's structured response and unlocks automatically when your goal is verified—or shows remaining items if your work isn't done yet.
+- **Quickstart guide:** Opens automatically on first install (and anytime via `?` in the popup header), with a 1-click **Grant site access** setup card for Firefox.
 - **Earned Breaks:** Toggle **Earn break** (`T`) during a locked session to ask the AI for a timed break proportional to your verified progress (up to your configured max break length). Sites automatically re-lock when the break timer ends.
 - **Safeguards & Friction:**
   - **Extensions page guard:** Optionally blocks `chrome://extensions` (`about:addons` on Firefox, plus Edge/Brave/Vivaldi/Opera equivalents) while locked and during breaks.
@@ -20,7 +21,7 @@ Goal-locked focus blocker verified by an end-of-session LLM audit — plus an op
 ### 2. New Tab Quiz
 - **Gate new tabs:** Optionally require solving `N` questions before a new tab opens (or set a grace period in minutes).
 - **Three question types:** **Flashcards**, **Exact answer**, and **Multiple choice**, all supporting Markdown and offline **KaTeX (`$...$` / `$$...$$`)** math rendering.
-- **Spaced selection & filtering:** Prioritizes due/unseen questions, supports topic tag filters, includes 3 starter LaTeX examples, and lets you **Bulk add / JSON** import and export decks.
+- **Spaced selection & filtering:** Prioritizes due/unseen questions, supports topic tag filters, includes 3 starter LaTeX examples, a built-in **Generate with AI** prompt builder (1-click paste into Gemini, Claude, or ChatGPT), and **Bulk add / JSON** import & export.
 
 ---
 
@@ -33,7 +34,7 @@ Goal-locked focus blocker verified by an end-of-session LLM audit — plus an op
 4. Click **Lock Browser** (`Cmd/Ctrl+Enter`).
 5. **When you're ready to unlock (or take a break):**
    - Open the popup (or any blocked tab) and choose **Finish goal** or **Earn break** (`T`).
-   - Click **Gemini**, **Claude**, or **ChatGPT** (`1` / `2` / `3`) to open the verifier tab—UntilDone copies the audit prompt to your clipboard, pastes it into the chat box, and sends it if **Auto-send audit prompt** is enabled.
+   - Click **Gemini**, **Claude**, or **ChatGPT** (`1` / `2` / `3`) to open the verifier tab—UntilDone copies the audit prompt to your clipboard and pastes it into the chat box so you can attach proof before pressing Enter (enable **Auto-send audit prompt** in Preferences if you want it sent automatically).
    - Share your work/evidence with the AI in that conversation. Once the AI confirms completion, UntilDone unlocks automatically (or you can copy its `GOAL_DONE:…` / `BREAK_GRANTED:…` receipt into the manual input bar).
    - Need out urgently? Open **Rules & overrides** (`R`) → **Emergency unlock** (hold 5s, type the phrase, wait out the cooldown).
 
@@ -41,7 +42,7 @@ Goal-locked focus blocker verified by an end-of-session LLM audit — plus an op
 
 ### New Tab Quiz Workflow
 1. Switch to **New Tab Quiz** (`Q`) in the popup.
-2. Click **Manage Questions & LaTeX** to open the Question Bank, load the starter LaTeX examples, create your own cards, or bulk-import JSON/text.
+2. Click **Manage Questions & LaTeX** to open the Question Bank, load the starter LaTeX examples, click **Generate with AI** (`G`) to build a prompt for Gemini/Claude/ChatGPT from your notes, create your own cards, or bulk-import JSON/text.
 3. Toggle **New Tab Quiz** on and configure questions per tab and grace period.
 
 ---
@@ -87,6 +88,7 @@ Standard Firefox requires add-ons to be signed by Mozilla to persist across rest
 | `Cmd/Ctrl+Enter` | Setup / Locked / On break / Receipt input | Lock browser / Copy verification prompt / Resume early / Submit receipt |
 | `Q` | Popup | Switch between Focus Lock and New Tab Quiz |
 | `H` | Unlocked | Open Session History |
+| `?` | Unlocked | Open Quickstart guide |
 | `Cmd/Ctrl+,` | Unlocked | Open Preferences |
 | `B` | Setup / Locked / Rules | Quick-block (or un-allow) current site |
 | `1` – `9` | Locked | Open corresponding AI verifier (Gemini / Claude / ChatGPT) |
@@ -123,4 +125,12 @@ npm run build:firefox
 
 # Build and package dist/untildone-chrome-v<version>.zip & dist/untildone-firefox-v<version>.xpi
 npm run pack
+```
+
+### Automated Releases (GitHub Actions)
+Pushing any `v*` tag triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which runs `npm test`, packs both `untildone-chrome-v<version>.zip` and `untildone-firefox-v<version>.xpi`, and publishes a single GitHub Release with both downloads attached:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
 ```

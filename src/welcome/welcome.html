@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quickstart — UntilDone</title>
+    <link rel="stylesheet" href="welcome.css" />
+  </head>
+  <body>
+    <div class="page">
+      <div class="shell">
+        <header class="top-bar">
+          <div class="brand">
+            <span class="status-led" aria-hidden="true"></span>
+            <span class="brand-name">UntilDone</span>
+            <span class="brand-sep">·</span>
+            <span class="brand-sub">Quickstart</span>
+            <span class="version-pill mono" id="versionPill">v0.1.0</span>
+          </div>
+
+          <div class="top-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="openBankTopBtn">
+              Open Question Bank
+            </button>
+          </div>
+        </header>
+
+        <div id="statusBanner" class="banner hidden" role="status"></div>
+
+        <!-- SITE ACCESS SETUP CARD (shown automatically when <all_urls> is not yet granted, e.g. Firefox) -->
+        <section class="surface-card perm-card hidden" id="welcomePermCard" aria-live="polite">
+          <div class="perm-copy">
+            <div class="perm-title-row">
+              <span class="perm-dot" aria-hidden="true"></span>
+              <h2 id="permTitle">Site access needed to block sites &amp; verify AI chats</h2>
+            </div>
+            <p class="muted-text" id="permDesc">
+              Grant browser site access once so UntilDone can redirect blocked domains and paste audit prompts into Gemini, Claude, and ChatGPT.
+            </p>
+          </div>
+          <div class="perm-actions">
+            <button type="button" class="btn btn-amber" id="grantSiteAccessBtn">
+              Grant site access
+            </button>
+          </div>
+        </section>
+
+        <!-- HERO -->
+        <section class="hero-block">
+          <h1>Stay locked in until the work is actually done</h1>
+          <p class="hero-subtitle">
+            UntilDone pairs an AI-verified Focus Lock with an optional LaTeX New Tab Quiz—100% local, zero accounts, zero tracking.
+          </p>
+        </section>
+
+        <!-- FOCUS LOCK 3-STEP FLOW -->
+        <section class="surface-card">
+          <div class="section-head">
+            <span class="section-eyebrow mono">MODE 01 · FOCUS LOCK</span>
+            <span class="section-tag">Goal-locked · AI-verified</span>
+          </div>
+
+          <div class="steps-grid">
+            <article class="step-card">
+              <span class="step-num mono">01 · SET GOAL &amp; RULES</span>
+              <h3>Define what you're finishing</h3>
+              <p class="muted-text">
+                Open UntilDone (<kbd class="kbd-inline" id="openShortcutKbd">⌘⇧U</kbd>), enter your goal and optional checklist, pick <strong>Blocklist</strong> or <strong>Allowlist</strong>, and lock.
+              </p>
+            </article>
+
+            <article class="step-card">
+              <span class="step-num mono">02 · WORK &amp; EARN BREAKS</span>
+              <h3>Stay focused, pause cleanly</h3>
+              <p class="muted-text">
+                Blocked tabs redirect to your goal contract. Need a breather? Switch to <strong>Earn break</strong> (<kbd class="kbd-inline">T</kbd>) for a timed break proportional to your verified progress.
+              </p>
+            </article>
+
+            <article class="step-card">
+              <span class="step-num mono">03 · VERIFY &amp; UNLOCK</span>
+              <h3>Prove completion in your chat</h3>
+              <p class="muted-text">
+                Click <strong>Gemini</strong>, <strong>Claude</strong>, or <strong>ChatGPT</strong> (<kbd class="kbd-inline">1</kbd>–<kbd class="kbd-inline">3</kbd>). UntilDone pastes the audit prompt into the chat so you can attach proof and press Enter—then unlocks automatically.
+              </p>
+            </article>
+          </div>
+
+          <div class="reassurance-bar">
+            <span class="reassurance-dot" aria-hidden="true"></span>
+            <p class="reassurance-text">
+              You can never trap yourself: <strong>Rules &amp; overrides</strong> (<kbd class="kbd-inline">R</kbd>) always includes a deliberate <strong>Emergency unlock</strong> (5s hold + phrase + cooldown), and <code class="mono" id="extSettingsCode">chrome://extensions</code> can stay guarded while locked.
+            </p>
+          </div>
+        </section>
+
+        <!-- NEW TAB QUIZ + QUICK PREFS -->
+        <div class="two-col-grid">
+          <section class="surface-card">
+            <div class="section-head">
+              <span class="section-eyebrow mono">MODE 02 · NEW TAB QUIZ</span>
+              <span class="section-tag">Markdown + KaTeX</span>
+            </div>
+            <h2 class="card-title">Turn new tabs into spaced-repetition reps</h2>
+            <p class="muted-text">
+              Optionally gate new tabs behind flashcards, exact-answer problems, or multiple-choice questions with full offline <code class="mono">$LaTeX$</code> math rendering.
+            </p>
+            <div class="card-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="openBankBtn">
+                Open Question Bank
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="openAiGeneratorBtn">
+                Generate cards with AI
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="loadStartersBtn">
+                Load 3 LaTeX examples
+              </button>
+            </div>
+          </section>
+
+          <section class="surface-card">
+            <div class="section-head">
+              <span class="section-eyebrow mono">PREFERENCES &amp; SHORTCUTS</span>
+              <span class="section-tag">Saved locally</span>
+            </div>
+
+            <label class="pref-row" for="autoSendCheckbox">
+              <div class="pref-copy">
+                <span class="pref-title">Auto-send audit prompt</span>
+                <span class="muted-text">Off by default: pastes the prompt without pressing Send so you can attach files or context first.</span>
+              </div>
+              <span class="switch">
+                <input type="checkbox" id="autoSendCheckbox" />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+
+            <div class="shortcuts-grid">
+              <div class="shortcut-chip">
+                <kbd class="kbd-inline" id="chipOpenKbd">⌘⇧U</kbd>
+                <span>Open popup</span>
+              </div>
+              <div class="shortcut-chip">
+                <kbd class="kbd-inline">Alt+Shift+B</kbd>
+                <span>Quick-block site</span>
+              </div>
+              <div class="shortcut-chip">
+                <kbd class="kbd-inline" id="chipActionKbd">⌘↵</kbd>
+                <span>Lock / Verify</span>
+              </div>
+              <div class="shortcut-chip">
+                <kbd class="kbd-inline">Q</kbd>
+                <span>Switch mode</span>
+              </div>
+              <div class="shortcut-chip">
+                <kbd class="kbd-inline">T</kbd>
+                <span>Earn break</span>
+              </div>
+              <div class="shortcut-chip">
+                <kbd class="kbd-inline">R</kbd>
+                <span>Rules &amp; emergency</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="welcome.js"></script>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build and package Chrome & Firefox extensions
+        run: npm run pack
+
+      - name: List packaged artifacts
+        run: ls -lh dist/untildone-*.zip dist/untildone-*.xpi
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: untildone-packages
+          path: |
+            dist/untildone-chrome-*.zip
+            dist/untildone-firefox-*.xpi
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: UntilDone ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/untildone-chrome-*.zip
+            dist/untildone-firefox-*.xpi

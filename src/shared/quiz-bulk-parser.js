@@ -52,24 +52,61 @@ export const BULK_TEXT_TEMPLATE = [
   "T: cs, data-structures",
 ].join("\n");
 
-export const AI_QUESTION_GENERATOR_PROMPT = [
-  "Convert the topic or study notes below into a valid JSON array of practice questions for UntilDone.",
-  "",
-  "Rules:",
-  "- Output ONLY a raw JSON array inside a ```json code block.",
-  "- Use Markdown and KaTeX LaTeX ($...$ for inline math, $$...$$ for display math).",
-  "- CRITICAL: Because this is JSON, double-escape EVERY LaTeX backslash inside JSON strings (for example: \\\\frac{a}{b}, \\\\int_{0}^{1}, \\\\pi, \\\\theta, \\\\alpha, \\\\sum, \\\\begin{pmatrix}).",
-  "- Supported question types:",
-  '  1. "flashcard": requires "prompt", "answer" (reference solution), optional "hint", "tags".',
-  '  2. "exact": requires "prompt", "acceptedAnswers" (array of accepted answer strings), optional "answer" (explanation), "hint", "tags".',
-  '  3. "mcq": requires "prompt", "choices" (2 to 6 strings), "correctChoiceIndex" (0-based integer), optional "answer" (explanation), "hint", "tags".',
-  "",
-  "Example item:",
-  '{"type":"flashcard","prompt":"Compute $\\\\frac{d}{dx}(\\\\sin x^2)$.","answer":"$2x\\\\cos(x^2)$","tags":["calculus"]}',
-  "",
-  "Study notes / topic to turn into questions:",
-  "<PASTE YOUR NOTES OR TOPIC HERE>",
-].join("\n");
+export function buildAiQuestionGeneratorPrompt({
+  topic = "",
+  count = 10,
+  focusType = "mix",
+  tags = [],
+} = {}) {
+  const parsedCount = Number(count);
+  const safeCount = Number.isFinite(parsedCount)
+    ? Math.min(50, Math.max(1, Math.round(parsedCount)))
+    : 10;
+
+  const cleanTopic = String(topic || "").trim();
+  const normalizedTags = Array.isArray(tags) ? parseTags(tags) : parseTags(String(tags || ""));
+
+  let typeInstruction =
+    'Include a balanced mix of "flashcard", "exact", and "mcq" questions where appropriate.';
+  if (focusType === QUESTION_TYPES.FLASHCARD) {
+    typeInstruction = 'Make all questions type "flashcard".';
+  } else if (focusType === QUESTION_TYPES.EXACT) {
+    typeInstruction = 'Make all questions type "exact" with concise "acceptedAnswers".';
+  } else if (focusType === QUESTION_TYPES.MCQ) {
+    typeInstruction = 'Make all questions type "mcq" with 4 plausible choices.';
+  }
+
+  const lines = [
+    `Convert the topic or study notes below into ${safeCount} high-quality practice questions as a valid JSON array for UntilDone.`,
+    "",
+    "Rules:",
+    "- Output ONLY a raw JSON array inside a ```json code block.",
+    `- ${typeInstruction}`,
+    "- Use Markdown and KaTeX LaTeX ($...$ for inline math, $$...$$ for display math).",
+    "- CRITICAL: Because this is JSON, double-escape EVERY LaTeX backslash inside JSON strings (for example: \\\\frac{a}{b}, \\\\int_{0}^{1}, \\\\pi, \\\\theta, \\\\alpha, \\\\sum, \\\\begin{pmatrix}).",
+    "- Supported question types:",
+    '  1. "flashcard": requires "prompt", "answer" (reference solution), optional "hint", "tags".',
+    '  2. "exact": requires "prompt", "acceptedAnswers" (array of accepted answer strings), optional "answer" (explanation), "hint", "tags".',
+    '  3. "mcq": requires "prompt", "choices" (2 to 6 strings), "correctChoiceIndex" (0-based integer), optional "answer" (explanation), "hint", "tags".',
+  ];
+
+  if (normalizedTags.length > 0) {
+    lines.push(`- Include these tags on every item: ${JSON.stringify(normalizedTags)}.`);
+  }
+
+  lines.push(
+    "",
+    "Example item:",
+    '{"type":"flashcard","prompt":"Compute $\\\\frac{d}{dx}(\\\\sin x^2)$.","answer":"$2x\\\\cos(x^2)$","tags":["calculus"]}',
+    "",
+    "Study notes / topic to turn into questions:",
+    cleanTopic || "<PASTE YOUR NOTES OR TOPIC HERE>"
+  );
+
+  return lines.join("\n");
+}
+
+export const AI_QUESTION_GENERATOR_PROMPT = buildAiQuestionGeneratorPrompt();
 
 const VALID_TYPES = new Set(Object.values(QUESTION_TYPES));
 const HEX_4 = /^[0-9a-fA-F]{4}$/;

@@ -13,6 +13,7 @@ import {
   QUIZ_STORAGE_KEY,
   STATUS,
   STORAGE_KEY,
+  WELCOME_PAGE_PATH,
 } from "../shared/constants.js";
 import { domainMatchesHost } from "../shared/domain-utils.js";
 import {
@@ -561,12 +562,15 @@ async function handleNewTabGating(tabId, url) {
   });
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
   ensureContextMenu();
   serialize(async () => {
     const stored = await chrome.storage.local.get(STORAGE_KEY);
     const state = stored[STORAGE_KEY] || (await writeState(createDefaultState()));
     await syncInfrastructure(state);
+    if (details?.reason === "install") {
+      await chrome.tabs.create({ url: chrome.runtime.getURL(WELCOME_PAGE_PATH) }).catch(() => {});
+    }
   });
 });
 
@@ -810,6 +814,7 @@ async function handleMessage(message, sender) {
           [PREFILL_STORAGE_KEY]: {
             providerId: provider.id,
             prompt: String(message.prompt),
+            ...(message.autoSend === false ? { autoSend: false } : {}),
             expiresAt: Date.now() + 25_000,
           },
         });
@@ -1085,18 +1090,32 @@ async function handleMessage(message, sender) {
 
     case "OPEN_QUESTIONS_PAGE": {
       const baseUrl = chrome.runtime.getURL(QUESTIONS_PAGE_PATH);
-      const targetUrl = message.bulk ? `${baseUrl}?bulk=1` : baseUrl;
+      const query = message.ai ? "?ai=1" : message.bulk ? "?bulk=1" : "";
+      const targetUrl = `${baseUrl}${query}`;
       const existingTabs = await chrome.tabs.query({ url: `${baseUrl}*` });
       if (existingTabs.length > 0) {
         const target = existingTabs[0];
         await chrome.windows.update(target.windowId, { focused: true }).catch(() => {});
-        if (message.bulk && !String(target.url || "").includes("bulk=1")) {
+        if (query && !String(target.url || "").includes(query)) {
           await chrome.tabs.update(target.id, { active: true, url: targetUrl });
         } else {
           await chrome.tabs.update(target.id, { active: true });
         }
       } else {
         await chrome.tabs.create({ url: targetUrl });
+      }
+      return { ok: true };
+    }
+
+    case "OPEN_WELCOME_PAGE": {
+      const baseUrl = chrome.runtime.getURL(WELCOME_PAGE_PATH);
+      const existingTabs = await chrome.tabs.query({ url: `${baseUrl}*` });
+      if (existingTabs.length > 0) {
+        const target = existingTabs[0];
+        await chrome.windows.update(target.windowId, { focused: true }).catch(() => {});
+        await chrome.tabs.update(target.id, { active: true });
+      } else {
+        await chrome.tabs.create({ url: baseUrl });
       }
       return { ok: true };
     }

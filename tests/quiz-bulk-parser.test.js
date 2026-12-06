@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { QUESTION_TYPES } from "../src/shared/constants.js";
 import {
+  AI_QUESTION_GENERATOR_PROMPT,
   BULK_JSON_TEMPLATE,
   BULK_TEXT_TEMPLATE,
+  buildAiQuestionGeneratorPrompt,
   parseBulkJson,
   parseBulkText,
   repairLatexEscapesInJson,
@@ -147,4 +149,40 @@ test("parseBulkText supports multi-line LaTeX, blank-line-separated Q blocks, ma
   assert.equal(res.items[1].type, QUESTION_TYPES.MCQ);
   assert.equal(res.items[1].correctChoiceIndex, 1);
   assert.deepEqual(res.items[1].tags, ["trig", "week1"]);
+});
+
+test("buildAiQuestionGeneratorPrompt builds schema-safe prompts with clamping, types, tags, and topic", () => {
+  const def = buildAiQuestionGeneratorPrompt();
+  assert.equal(def, AI_QUESTION_GENERATOR_PROMPT);
+  assert.match(def, /10 high-quality practice questions/);
+  assert.match(def, /<PASTE YOUR NOTES OR TOPIC HERE>/);
+  assert.match(def, /double-escape EVERY LaTeX backslash/);
+
+  const customMin = buildAiQuestionGeneratorPrompt({
+    topic: "Eigenvalues and eigenvectors",
+    count: 0,
+    focusType: QUESTION_TYPES.FLASHCARD,
+    tags: "linear-algebra, exam-1",
+  });
+  assert.match(customMin, /1 high-quality practice questions/);
+  assert.match(customMin, /Make all questions type "flashcard"\./);
+  assert.match(customMin, /Include these tags on every item: \["linear-algebra","exam-1"\]\./);
+  assert.match(customMin, /Eigenvalues and eigenvectors/);
+  assert.ok(!customMin.includes("<PASTE YOUR NOTES OR TOPIC HERE>"));
+
+  const customMaxExact = buildAiQuestionGeneratorPrompt({
+    count: 999,
+    focusType: QUESTION_TYPES.EXACT,
+  });
+  assert.match(customMaxExact, /50 high-quality practice questions/);
+  assert.match(customMaxExact, /Make all questions type "exact"/);
+
+  const customMcq = buildAiQuestionGeneratorPrompt({
+    count: 15,
+    focusType: QUESTION_TYPES.MCQ,
+    tags: ["algo", "graphs"],
+  });
+  assert.match(customMcq, /15 high-quality practice questions/);
+  assert.match(customMcq, /Make all questions type "mcq" with 4 plausible choices\./);
+  assert.match(customMcq, /\["algo","graphs"\]/);
 });

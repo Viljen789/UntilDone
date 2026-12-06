@@ -19,6 +19,7 @@ import {
   STATUS,
   STORAGE_KEY,
   VERIFIER_DEBUG_KEY,
+  WELCOME_PAGE_PATH,
 } from "../shared/constants.js";
 import {
   findMatchingDomain,
@@ -71,6 +72,7 @@ const els = {
   subviewBackBtn: document.getElementById("subviewBackBtn"),
   subviewBackTitle: document.getElementById("subviewBackTitle"),
   unlockedHeaderActions: document.getElementById("unlockedHeaderActions"),
+  openHelpBtn: document.getElementById("openHelpBtn"),
   openHistoryBtn: document.getElementById("openHistoryBtn"),
   openSettingsBtn: document.getElementById("openSettingsBtn"),
   lockedStatusPill: document.getElementById("lockedStatusPill"),
@@ -1332,6 +1334,16 @@ els.confirmHistoryBtn.addEventListener("click", () => {
   if (currentState) render(currentState);
 });
 
+function openWelcomeGuide() {
+  chrome.runtime.sendMessage({ type: "OPEN_WELCOME_PAGE" }).catch(() => {
+    chrome.tabs?.create?.({ url: chrome.runtime.getURL(WELCOME_PAGE_PATH) }).catch(() => {});
+  });
+}
+
+if (els.openHelpBtn) {
+  els.openHelpBtn.addEventListener("click", openWelcomeGuide);
+}
+
 els.openSettingsBtn.addEventListener("click", () => {
   clearBanners();
   acknowledgeConfirmation();
@@ -1414,7 +1426,7 @@ if (els.grantHostPermBtn) {
 chrome.storage.local
   .get(AUTO_SEND_STORAGE_KEY)
   .then((stored) => {
-    els.autoSendCheckbox.checked = stored[AUTO_SEND_STORAGE_KEY] !== false;
+    els.autoSendCheckbox.checked = stored[AUTO_SEND_STORAGE_KEY] === true;
   })
   .catch(() => {});
 els.autoSendCheckbox.addEventListener("change", () => {
@@ -1858,6 +1870,12 @@ document.addEventListener("keydown", (e) => {
   }
 
   const key = e.key.toLowerCase();
+  if (e.key === "?" && currentState?.status !== STATUS.LOCKED) {
+    e.preventDefault();
+    flashKeyTrigger(els.openHelpBtn);
+    openWelcomeGuide();
+    return;
+  }
   const isQuizVisible = !els.quizModeView.classList.contains("hidden");
   if (key === "q" && !els.modeSwitcher.classList.contains("hidden")) {
     e.preventDefault();

@@ -1,4 +1,5 @@
 import {
+  CHATBOT_PROVIDERS,
   QUESTION_TYPES,
   QUIZ_LIMITS,
   QUIZ_STORAGE_KEY,
@@ -14,6 +15,7 @@ import {
   AI_QUESTION_GENERATOR_PROMPT,
   BULK_JSON_TEMPLATE,
   BULK_TEXT_TEMPLATE,
+  buildAiQuestionGeneratorPrompt,
   parseBulkJson,
   parseBulkText,
 } from "../shared/quiz-bulk-parser.js";
@@ -21,6 +23,7 @@ import { renderRichText, stripFormattingForPreview } from "../shared/rich-text.j
 import {
   clearElement,
   copyTextToClipboard,
+  createProviderIcon,
   isMacPlatform,
   isStaleWorkerError,
   isTypingTarget,
@@ -32,6 +35,7 @@ const els = {
   quizPillDot: document.getElementById("quizPillDot"),
   quizModeToggleLabel: document.getElementById("quizModeToggleLabel"),
   practiceBtn: document.getElementById("practiceBtn"),
+  openAiGeneratorBtn: document.getElementById("openAiGeneratorBtn"),
   openBulkModalBtn: document.getElementById("openBulkModalBtn"),
   importFileInput: document.getElementById("importFileInput"),
   exportBtn: document.getElementById("exportBtn"),
@@ -43,13 +47,27 @@ const els = {
   sidebarTagChips: document.getElementById("sidebarTagChips"),
   emptyDeckCard: document.getElementById("emptyDeckCard"),
   loadStartersBtn: document.getElementById("loadStartersBtn"),
+  emptyAiBtn: document.getElementById("emptyAiBtn"),
   emptyBulkBtn: document.getElementById("emptyBulkBtn"),
   emptyNewBtn: document.getElementById("emptyNewBtn"),
 
   bulkAddModal: document.getElementById("bulkAddModal"),
   bulkTabJson: document.getElementById("bulkTabJson"),
   bulkTabText: document.getElementById("bulkTabText"),
+  bulkTabAi: document.getElementById("bulkTabAi"),
   bulkCloseBtn: document.getElementById("bulkCloseBtn"),
+  bulkToolbar: document.getElementById("bulkToolbar"),
+  bulkGrid: document.getElementById("bulkGrid"),
+  bulkModalFooter: document.getElementById("bulkModalFooter"),
+  bulkAiPane: document.getElementById("bulkAiPane"),
+  aiCountSelect: document.getElementById("aiCountSelect"),
+  aiTypeSelect: document.getElementById("aiTypeSelect"),
+  aiTagsInput: document.getElementById("aiTagsInput"),
+  aiTopicInput: document.getElementById("aiTopicInput"),
+  aiPromptPreview: document.getElementById("aiPromptPreview"),
+  aiCopyPromptBtn: document.getElementById("aiCopyPromptBtn"),
+  aiProviderLinks: document.getElementById("aiProviderLinks"),
+  aiGoToJsonBtn: document.getElementById("aiGoToJsonBtn"),
   bulkJsonActions: document.getElementById("bulkJsonActions"),
   bulkTextActions: document.getElementById("bulkTextActions"),
   bulkInsertJsonTemplateBtn: document.getElementById("bulkInsertJsonTemplateBtn"),
@@ -747,13 +765,81 @@ function scheduleBulkParse() {
   }, 120);
 }
 
+function buildCurrentAiPrompt() {
+  return buildAiQuestionGeneratorPrompt({
+    topic: els.aiTopicInput?.value || "",
+    count: els.aiCountSelect?.value || 10,
+    focusType: els.aiTypeSelect?.value || "mix",
+    tags: els.aiTagsInput?.value || "",
+  });
+}
+
+function updateAiPromptPreview() {
+  if (!els.aiPromptPreview) return;
+  els.aiPromptPreview.textContent = buildCurrentAiPrompt();
+}
+
+function renderAiProviderButtons() {
+  if (!els.aiProviderLinks) return;
+  clearElement(els.aiProviderLinks);
+  for (const provider of CHATBOT_PROVIDERS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-secondary btn-sm ai-provider-btn";
+    btn.title = `Copy & paste prompt into ${provider.name}`;
+    btn.appendChild(createProviderIcon(provider.id));
+    const label = document.createElement("span");
+    label.textContent = provider.name;
+    btn.appendChild(label);
+
+    btn.addEventListener("click", async () => {
+      const prompt = buildCurrentAiPrompt();
+      try {
+        await copyTextToClipboard(prompt);
+      } catch {
+        // Ignore clipboard error; prefill still runs
+      }
+      try {
+        await sendQuizMessage("OPEN_VERIFIER_TAB", {
+          providerId: provider.id,
+          prompt,
+          autoSend: false,
+        });
+      } catch {
+        chrome.tabs?.create?.({ url: provider.url }).catch(() => {});
+      }
+      showBanner(
+        `Prompt copied & pasted into ${provider.name} — attach any notes and press Enter, then paste the JSON back here.`,
+        "success"
+      );
+    });
+    els.aiProviderLinks.appendChild(btn);
+  }
+}
+
 function setBulkMode(mode) {
-  bulkMode = mode === "text" ? "text" : "json";
+  bulkMode = mode === "text" || mode === "ai" ? mode : "json";
   const isJson = bulkMode === "json";
+  const isText = bulkMode === "text";
+  const isAi = bulkMode === "ai";
+
   els.bulkTabJson.classList.toggle("active", isJson);
   els.bulkTabJson.setAttribute("aria-selected", String(isJson));
-  els.bulkTabText.classList.toggle("active", !isJson);
-  els.bulkTabText.setAttribute("aria-selected", String(!isJson));
+  els.bulkTabText.classList.toggle("active", isText);
+  els.bulkTabText.setAttribute("aria-selected", String(isText));
+  els.bulkTabAi?.classList.toggle("active", isAi);
+  els.bulkTabAi?.setAttribute("aria-selected", String(isAi));
+
+  els.bulkAiPane?.classList.toggle("hidden", !isAi);
+  els.bulkToolbar?.classList.toggle("hidden", isAi);
+  els.bulkGrid?.classList.toggle("hidden", isAi);
+  els.bulkModalFooter?.classList.toggle("hidden", isAi);
+
+  if (isAi) {
+    updateAiPromptPreview();
+    return;
+  }
+
   els.bulkJsonActions.classList.toggle("hidden", !isJson);
   els.bulkTextActions.classList.toggle("hidden", isJson);
   els.bulkInput.placeholder = isJson
@@ -765,13 +851,21 @@ function setBulkMode(mode) {
 function openBulkModal(mode = bulkMode) {
   setBulkMode(mode);
   els.bulkAddModal.classList.remove("hidden");
-  requestAnimationFrame(() => els.bulkInput.focus());
+  requestAnimationFrame(() => {
+    if (bulkMode === "ai") {
+      els.aiTopicInput?.focus();
+    } else {
+      els.bulkInput.focus();
+    }
+  });
 }
 
 function closeBulkModal() {
   els.bulkAddModal.classList.add("hidden");
 }
 
+els.openAiGeneratorBtn?.addEventListener("click", () => openBulkModal("ai"));
+els.emptyAiBtn?.addEventListener("click", () => openBulkModal("ai"));
 els.openBulkModalBtn.addEventListener("click", () => openBulkModal("json"));
 els.emptyBulkBtn.addEventListener("click", () => openBulkModal("json"));
 els.bulkCloseBtn.addEventListener("click", closeBulkModal);
@@ -781,6 +875,31 @@ els.bulkAddModal.addEventListener("click", (e) => {
 });
 els.bulkTabJson.addEventListener("click", () => setBulkMode("json"));
 els.bulkTabText.addEventListener("click", () => setBulkMode("text"));
+els.bulkTabAi?.addEventListener("click", () => setBulkMode("ai"));
+els.aiCountSelect?.addEventListener("change", updateAiPromptPreview);
+els.aiTypeSelect?.addEventListener("change", updateAiPromptPreview);
+els.aiTagsInput?.addEventListener("input", updateAiPromptPreview);
+els.aiTopicInput?.addEventListener("input", updateAiPromptPreview);
+els.aiGoToJsonBtn?.addEventListener("click", () => {
+  setBulkMode("json");
+  requestAnimationFrame(() => els.bulkInput.focus());
+});
+let aiGeneratorCopyTimer = null;
+els.aiCopyPromptBtn?.addEventListener("click", async () => {
+  try {
+    await copyTextToClipboard(buildCurrentAiPrompt());
+    els.aiCopyPromptBtn.textContent = "Copied!";
+    if (aiGeneratorCopyTimer) clearTimeout(aiGeneratorCopyTimer);
+    aiGeneratorCopyTimer = setTimeout(() => {
+      els.aiCopyPromptBtn.textContent = "Copy prompt";
+      aiGeneratorCopyTimer = null;
+    }, 1800);
+  } catch (err) {
+    showBanner(err.message, "error");
+  }
+});
+renderAiProviderButtons();
+updateAiPromptPreview();
 els.bulkInput.addEventListener("input", scheduleBulkParse);
 els.bulkDefaultTagsInput.addEventListener("input", scheduleBulkParse);
 
@@ -863,7 +982,7 @@ document.addEventListener("keydown", (e) => {
       closeBulkModal();
       return;
     }
-    if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !els.bulkCommitBtn.disabled) {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && bulkMode !== "ai" && !els.bulkCommitBtn.disabled) {
       e.preventDefault();
       els.bulkCommitBtn.click();
     }
@@ -883,6 +1002,9 @@ document.addEventListener("keydown", (e) => {
     } else if (key === "b") {
       e.preventDefault();
       openBulkModal("json");
+    } else if (key === "g") {
+      e.preventDefault();
+      openBulkModal("ai");
     }
   }
 });
@@ -894,7 +1016,9 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   }
 });
 
-const openBulkOnLoad = new URLSearchParams(window.location.search).get("bulk") === "1";
+const urlParams = new URLSearchParams(window.location.search);
+const openBulkOnLoad = urlParams.get("bulk") === "1";
+const openAiOnLoad = urlParams.get("ai") === "1";
 
 sendQuizMessage("GET_QUIZ_STATE")
   .then((res) => {
@@ -905,7 +1029,10 @@ sendQuizMessage("GET_QUIZ_STATE")
     } else {
       loadQuestionIntoEditor(null);
     }
-    if (openBulkOnLoad) {
+    if (openAiOnLoad) {
+      openBulkModal("ai");
+      window.history.replaceState({}, "", window.location.pathname);
+    } else if (openBulkOnLoad) {
       openBulkModal("json");
       window.history.replaceState({}, "", window.location.pathname);
     }

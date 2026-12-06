@@ -57,7 +57,8 @@ export function initVerifier() {
 
       await chrome.storage.local.remove(PREFILL_STORAGE_KEY);
       const prefs = await chrome.storage.local.get(AUTO_SEND_STORAGE_KEY);
-      const autoSend = prefs[AUTO_SEND_STORAGE_KEY] !== false;
+      const autoSend =
+        prefill.autoSend === false ? false : prefs[AUTO_SEND_STORAGE_KEY] === true;
       insertIntoChatInputWithRetry(prefill.prompt, {
         onInserted: autoSend ? (inputEl) => clickSendWhenReady(inputEl, prefill.prompt) : null,
       });

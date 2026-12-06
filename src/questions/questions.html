@@ -26,6 +26,10 @@
 
         <div class="top-bar-actions">
           <button type="button" class="btn btn-secondary btn-sm" id="practiceBtn">Practice</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="openAiGeneratorBtn">
+            <span>Generate with AI</span>
+            <kbd class="keycap-dark">G</kbd>
+          </button>
           <button type="button" class="btn btn-secondary btn-sm" id="openBulkModalBtn">
             <span>Bulk add / JSON</span>
             <kbd class="keycap-dark">B</kbd>
@@ -69,6 +73,9 @@
             <div class="empty-deck-actions">
               <button type="button" class="btn btn-primary btn-sm" id="loadStartersBtn">
                 Load 3 LaTeX examples
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="emptyAiBtn">
+                Generate with AI
               </button>
               <button type="button" class="btn btn-secondary btn-sm" id="emptyBulkBtn">
                 Bulk add / JSON
@@ -246,12 +253,76 @@
             <div class="type-segment" role="tablist" aria-label="Bulk input format">
               <button type="button" class="seg-btn active" id="bulkTabJson" data-bulk-mode="json" role="tab" aria-selected="true">JSON</button>
               <button type="button" class="seg-btn" id="bulkTabText" data-bulk-mode="text" role="tab" aria-selected="false">Quick Text</button>
+              <button type="button" class="seg-btn" id="bulkTabAi" data-bulk-mode="ai" role="tab" aria-selected="false">Generate with AI</button>
             </div>
           </div>
           <button type="button" class="btn btn-ghost btn-sm" id="bulkCloseBtn" aria-label="Close bulk add dialog">✕</button>
         </div>
 
-        <div class="bulk-toolbar">
+        <div class="bulk-ai-pane hidden" id="bulkAiPane">
+          <div class="ai-controls-row">
+            <label class="ai-control-field">
+              <span class="field-label">Count</span>
+              <select id="aiCountSelect" class="clean-input ai-select">
+                <option value="5">5 cards</option>
+                <option value="10" selected>10 cards</option>
+                <option value="15">15 cards</option>
+                <option value="20">20 cards</option>
+              </select>
+            </label>
+
+            <label class="ai-control-field">
+              <span class="field-label">Type mix</span>
+              <select id="aiTypeSelect" class="clean-input ai-select">
+                <option value="mix" selected>Mixed (Flashcard, Exact, MCQ)</option>
+                <option value="flashcard">Flashcards only</option>
+                <option value="exact">Exact answers only</option>
+                <option value="mcq">Multiple choice only</option>
+              </select>
+            </label>
+
+            <label class="ai-control-field ai-tags-field">
+              <span class="field-label">Tags (optional)</span>
+              <input
+                type="text"
+                id="aiTagsInput"
+                class="clean-input mono"
+                placeholder="calculus, exam-1"
+                autocomplete="off"
+              />
+            </label>
+          </div>
+
+          <div class="ai-topic-group">
+            <label class="field-label" for="aiTopicInput">Topic or study notes</label>
+            <textarea
+              id="aiTopicInput"
+              class="clean-input ai-topic-textarea"
+              rows="4"
+              placeholder="Optional: paste a topic, syllabus outline, or lecture notes — or leave blank to attach a PDF/image directly in the AI chat…"
+            ></textarea>
+          </div>
+
+          <div class="ai-preview-group">
+            <span class="field-label">Generated prompt preview</span>
+            <pre class="ai-preview-box mono" id="aiPromptPreview"></pre>
+          </div>
+
+          <div class="ai-actions-row">
+            <div class="ai-actions-left">
+              <button type="button" class="btn btn-primary btn-sm" id="aiCopyPromptBtn">
+                Copy prompt
+              </button>
+              <span class="ai-open-label">Open &amp; paste in:</span>
+              <div class="ai-provider-btns" id="aiProviderLinks"></div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="aiGoToJsonBtn">
+              Paste JSON result →
+            </button>
+          </div>
+        </div>
+
+        <div class="bulk-toolbar" id="bulkToolbar">
           <div class="bulk-toolbar-group" id="bulkJsonActions">
             <button type="button" class="btn btn-secondary btn-sm" id="bulkInsertJsonTemplateBtn">Insert template</button>
             <button type="button" class="btn btn-secondary btn-sm" id="bulkCopyAiPromptBtn">Copy AI prompt</button>
@@ -263,7 +334,7 @@
           </div>
         </div>
 
-        <div class="bulk-grid">
+        <div class="bulk-grid" id="bulkGrid">
           <div class="bulk-input-col">
             <textarea
               id="bulkInput"
@@ -287,7 +358,7 @@
           </div>
         </div>
 
-        <footer class="bulk-modal-footer">
+        <footer class="bulk-modal-footer" id="bulkModalFooter">
           <div class="bulk-footer-left">
             <input
               type="text"
