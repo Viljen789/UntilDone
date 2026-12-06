@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Question Bank — UntilDone</title>
+    <link rel="stylesheet" href="../vendor/katex/katex.min.css" />
+    <link rel="stylesheet" href="questions.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <div class="brand">
+            <span class="status-led" id="quizLed" aria-hidden="true"></span>
+            <span class="brand-name">UntilDone</span>
+            <span class="brand-sep">/</span>
+            <span class="brand-sub">Question Bank</span>
+          </div>
+
+          <button type="button" class="quiz-pill" id="quizModeToggleBtn" title="Toggle New Tab Quiz Mode">
+            <span class="quiz-pill-dot" id="quizPillDot" aria-hidden="true"></span>
+            <span id="quizModeToggleLabel">New Tab Quiz: OFF</span>
+          </button>
+        </div>
+
+        <div class="top-bar-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="practiceBtn">Practice</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="openBulkModalBtn">
+            <span>Bulk add / JSON</span>
+            <kbd class="keycap-dark">B</kbd>
+          </button>
+          <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+          <button type="button" class="btn btn-secondary btn-sm" id="exportBtn">Export JSON</button>
+          <button type="button" class="btn btn-primary btn-sm" id="newQuestionBtn">
+            <span>+ New question</span>
+            <kbd class="keycap">N</kbd>
+          </button>
+        </div>
+      </header>
+
+      <div id="statusBanner" class="banner hidden" role="status"></div>
+
+      <div class="workspace">
+        <!-- LEFT SIDEBAR: QUESTION LIST & FILTERS -->
+        <aside class="deck-sidebar">
+          <div class="sidebar-controls">
+            <input
+              type="search"
+              id="searchInput"
+              class="clean-input"
+              placeholder="Search prompts or tags…"
+              autocomplete="off"
+            />
+            <div class="filter-tabs" id="typeFilterGroup" role="tablist" aria-label="Filter by question type">
+              <button type="button" class="filter-tab active" data-type-filter="all">All</button>
+              <button type="button" class="filter-tab" data-type-filter="flashcard">Flashcard</button>
+              <button type="button" class="filter-tab" data-type-filter="exact">Exact</button>
+              <button type="button" class="filter-tab" data-type-filter="mcq">MCQ</button>
+            </div>
+            <div class="sidebar-tags hidden" id="sidebarTagChips"></div>
+          </div>
+
+          <div class="empty-deck hidden" id="emptyDeckCard">
+            <p class="empty-deck-title">No questions yet</p>
+            <p class="muted-text">
+              Add flashcards, exact-answer problems, or multiple-choice questions with full LaTeX &amp; Markdown support.
+            </p>
+            <div class="empty-deck-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="loadStartersBtn">
+                Load 3 LaTeX examples
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="emptyBulkBtn">
+                Bulk add / JSON
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="emptyNewBtn">
+                Create blank
+              </button>
+            </div>
+          </div>
+
+          <div class="question-list" id="questionList"></div>
+        </aside>
+
+        <!-- RIGHT WORKSPACE: EDITOR + LIVE LATEX PREVIEW -->
+        <main class="editor-pane">
+          <div class="editor-head">
+            <h1 class="editor-title" id="editorHeading">New question</h1>
+            <div class="type-segment" id="questionTypeSegment" role="tablist" aria-label="Question type">
+              <button type="button" class="seg-btn active" data-qtype="flashcard" role="tab">Flashcard</button>
+              <button type="button" class="seg-btn" data-qtype="exact" role="tab">Exact answer</button>
+              <button type="button" class="seg-btn" data-qtype="mcq" role="tab">Multiple choice</button>
+            </div>
+          </div>
+
+          <div class="format-toolbar" id="formatToolbar" aria-label="LaTeX & Markdown snippets">
+            <span class="toolbar-label mono">FORMAT</span>
+            <button type="button" class="tool-btn mono" data-prefix="$" data-suffix="$" data-placeholder="x" title="Inline LaTeX ($...$)">$x$</button>
+            <button type="button" class="tool-btn mono" data-prefix="$$\n" data-suffix="\n$$" data-placeholder="f(x)" title="Display LaTeX ($$...$$)">$$…$$</button>
+            <button type="button" class="tool-btn mono" data-prefix="\frac{" data-suffix="}{b}" data-placeholder="a" title="Fraction">\frac</button>
+            <button type="button" class="tool-btn mono" data-prefix="\int_{a}^{b} " data-suffix="\,dx" data-placeholder="f(x)" title="Integral">\int</button>
+            <button type="button" class="tool-btn mono" data-prefix="\sum_{i=1}^{n} " data-suffix="" data-placeholder="a_i" title="Summation">\sum</button>
+            <button type="button" class="tool-btn mono" data-prefix="\begin{pmatrix}&#10;" data-suffix="&#10;\end{pmatrix}" data-placeholder="a &amp; b \\&#10;c &amp; d" title="Matrix">Matrix</button>
+            <button type="button" class="tool-btn" data-prefix="**" data-suffix="**" data-placeholder="bold" title="Bold"><strong>B</strong></button>
+            <button type="button" class="tool-btn mono" data-prefix="`" data-suffix="`" data-placeholder="code" title="Inline code">`code`</button>
+          </div>
+
+          <section class="editor-section">
+            <div class="section-head">
+              <label class="field-label" for="promptInput">Prompt (Markdown &amp; LaTeX)</label>
+              <span class="field-hint mono">$inline$ · $$display$$ · **bold**</span>
+            </div>
+            <div class="split-pair">
+              <textarea
+                id="promptInput"
+                class="editor-textarea"
+                rows="5"
+                placeholder="Write your prompt… e.g. Compute $$\int_0^\pi \sin(x)\,dx$$"
+              ></textarea>
+              <div class="preview-box rt-content" id="promptPreview" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <!-- FLASHCARD ANSWER -->
+          <section class="editor-section" id="flashcardSection">
+            <div class="section-head">
+              <label class="field-label" for="solutionInput">Reference solution (Markdown &amp; LaTeX)</label>
+              <span class="field-hint mono">Revealed when self-grading</span>
+            </div>
+            <div class="split-pair">
+              <textarea
+                id="solutionInput"
+                class="editor-textarea"
+                rows="5"
+                placeholder="Write the solution shown after clicking Reveal…"
+              ></textarea>
+              <div class="preview-box rt-content" id="solutionPreview" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <!-- EXACT ANSWER -->
+          <section class="editor-section hidden" id="exactSection">
+            <div class="section-head">
+              <label class="field-label" for="acceptedAnswersInput">Accepted answers (one per line)</label>
+              <span class="field-hint mono">Case-insensitive · strips surrounding $</span>
+            </div>
+            <textarea
+              id="acceptedAnswersInput"
+              class="editor-textarea mono"
+              rows="3"
+              placeholder="1&#10;1.0&#10;\pi/2"
+            ></textarea>
+
+            <div class="section-head sub-head">
+              <label class="field-label" for="exactExplanationInput">Explanation (optional)</label>
+            </div>
+            <div class="split-pair">
+              <textarea
+                id="exactExplanationInput"
+                class="editor-textarea"
+                rows="3"
+                placeholder="Optional worked explanation shown after checking…"
+              ></textarea>
+              <div class="preview-box rt-content" id="exactExplanationPreview"></div>
+            </div>
+          </section>
+
+          <!-- MULTIPLE CHOICE -->
+          <section class="editor-section hidden" id="mcqSection">
+            <div class="section-head">
+              <span class="field-label">Choices (select the correct answer; supports LaTeX)</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="addMcqChoiceBtn">+ Add choice</button>
+            </div>
+            <div class="mcq-choices-list" id="mcqChoicesList"></div>
+
+            <div class="section-head sub-head">
+              <label class="field-label" for="mcqExplanationInput">Explanation (optional)</label>
+            </div>
+            <div class="split-pair">
+              <textarea
+                id="mcqExplanationInput"
+                class="editor-textarea"
+                rows="3"
+                placeholder="Optional explanation shown after choosing…"
+              ></textarea>
+              <div class="preview-box rt-content" id="mcqExplanationPreview"></div>
+            </div>
+          </section>
+
+          <section class="meta-grid">
+            <div class="meta-field">
+              <label class="field-label" for="hintInput">Hint (optional, supports LaTeX)</label>
+              <input
+                type="text"
+                id="hintInput"
+                class="clean-input"
+                placeholder="Optional clue shown on request…"
+                autocomplete="off"
+              />
+              <div class="preview-box preview-compact rt-content hidden" id="hintPreview"></div>
+            </div>
+            <div class="meta-field">
+              <label class="field-label" for="tagsInput">Tags (comma-separated)</label>
+              <input
+                type="text"
+                id="tagsInput"
+                class="clean-input mono"
+                placeholder="math, calculus, algorithms"
+                autocomplete="off"
+              />
+            </div>
+          </section>
+
+          <footer class="editor-footer">
+            <label class="footer-switch" for="questionEnabledCheckbox">
+              <span class="switch">
+                <input type="checkbox" id="questionEnabledCheckbox" checked />
+                <span class="switch-track"></span>
+              </span>
+              <span class="field-label">Include in New Tab Quiz</span>
+            </label>
+
+            <div class="editor-footer-actions">
+              <button type="button" class="btn btn-ghost-danger btn-sm hidden" id="deleteQuestionBtn">
+                Delete
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm hidden" id="duplicateQuestionBtn">
+                Duplicate
+              </button>
+              <button type="button" class="btn btn-primary" id="saveQuestionBtn">
+                <span>Save question</span>
+                <kbd class="keycap" id="saveKeycap">⌘S</kbd>
+              </button>
+            </div>
+          </footer>
+        </main>
+      </div>
+    </div>
+
+    <!-- BULK ADD / JSON MODAL -->
+    <div class="modal-backdrop hidden" id="bulkAddModal" role="dialog" aria-modal="true" aria-labelledby="bulkModalTitle">
+      <div class="bulk-modal">
+        <div class="bulk-modal-head">
+          <div class="bulk-head-left">
+            <h2 class="bulk-modal-title" id="bulkModalTitle">Bulk add questions</h2>
+            <div class="type-segment" role="tablist" aria-label="Bulk input format">
+              <button type="button" class="seg-btn active" id="bulkTabJson" data-bulk-mode="json" role="tab" aria-selected="true">JSON</button>
+              <button type="button" class="seg-btn" id="bulkTabText" data-bulk-mode="text" role="tab" aria-selected="false">Quick Text</button>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="bulkCloseBtn" aria-label="Close bulk add dialog">✕</button>
+        </div>
+
+        <div class="bulk-toolbar">
+          <div class="bulk-toolbar-group" id="bulkJsonActions">
+            <button type="button" class="btn btn-secondary btn-sm" id="bulkInsertJsonTemplateBtn">Insert template</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="bulkCopyAiPromptBtn">Copy AI prompt</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="bulkUploadJsonBtn">Upload .json file</button>
+          </div>
+          <div class="bulk-toolbar-group hidden" id="bulkTextActions">
+            <button type="button" class="btn btn-secondary btn-sm" id="bulkInsertTextTemplateBtn">Insert example</button>
+            <span class="bulk-syntax-hint mono">Q: · A: · Exact: a | b · - [x] choice · H: · T: · ---</span>
+          </div>
+        </div>
+
+        <div class="bulk-grid">
+          <div class="bulk-input-col">
+            <textarea
+              id="bulkInput"
+              class="bulk-textarea mono"
+              rows="15"
+              spellcheck="false"
+              placeholder='Paste a JSON array of questions (supports ```json fences and auto-repairs single-backslash LaTeX)…'
+            ></textarea>
+          </div>
+
+          <div class="bulk-preview-col">
+            <div class="bulk-summary-bar" id="bulkSummaryBar">
+              <span class="summary-pill summary-valid mono" id="bulkValidBadge">0 valid</span>
+              <span class="summary-pill summary-error mono hidden" id="bulkErrorBadge">0 errors</span>
+              <span class="summary-pill summary-repair mono hidden" id="bulkRepairedBadge">Auto-repaired LaTeX escapes</span>
+            </div>
+            <ul class="bulk-error-list hidden" id="bulkErrorList"></ul>
+            <div class="bulk-preview-list" id="bulkPreviewList">
+              <div class="preview-empty">Paste JSON or Quick Text on the left to preview rendered LaTeX cards before adding.</div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="bulk-modal-footer">
+          <div class="bulk-footer-left">
+            <input
+              type="text"
+              id="bulkDefaultTagsInput"
+              class="clean-input mono bulk-tags-input"
+              placeholder="Add tags to all (optional, e.g. exam-2)"
+              autocomplete="off"
+            />
+            <label class="bulk-replace-label">
+              <input type="checkbox" id="bulkReplaceCheckbox" />
+              <span>Replace existing deck</span>
+            </label>
+          </div>
+
+          <div class="bulk-footer-actions">
+            <button type="button" class="btn btn-ghost" id="bulkCancelBtn">Cancel</button>
+            <button type="button" class="btn btn-primary" id="bulkCommitBtn" disabled>
+              <span id="bulkCommitLabel">Add 0 questions</span>
+              <kbd class="keycap" id="bulkCommitKeycap">⌘↵</kbd>
+            </button>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script type="module" src="questions.js"></script>
+  </body>
+</html>

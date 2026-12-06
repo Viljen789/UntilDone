@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UntilDone</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- Single Unified Top Bar (edge-to-edge instrument header) -->
+      <header class="header">
+        <div class="brand" id="mainHeaderLeft">
+          <span class="status-led" id="headerLed" aria-hidden="true"></span>
+          <span class="brand-name">UntilDone</span>
+        </div>
+
+        <button type="button" class="back-btn hidden" id="subviewBackBtn" title="Back (⌫ or [)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 3.5 5.5 8 10 12.5" />
+          </svg>
+          <span id="subviewBackTitle">Preferences</span>
+          <kbd class="kbd-inline">⌫</kbd>
+        </button>
+
+        <div class="header-right">
+          <div class="header-actions hidden" id="unlockedHeaderActions">
+            <button
+              type="button"
+              class="icon-btn"
+              id="openHistoryBtn"
+              title="History (H)"
+              aria-label="Session History"
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="10" cy="10" r="6.8" />
+                <path d="M10 6.2V10l2.6 1.6" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="icon-btn"
+              id="openSettingsBtn"
+              title="Preferences (⌘,)"
+              aria-label="Preferences"
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                <path d="M3.5 6h3.5M10.5 6h6M3.5 10h9M16 10h.5M3.5 14h5.5M12.5 14h4" />
+                <circle cx="8.75" cy="6" r="1.6" />
+                <circle cx="14.25" cy="10" r="1.6" />
+                <circle cx="10.75" cy="14" r="1.6" />
+              </svg>
+            </button>
+          </div>
+
+          <span class="locked-timer mono hidden" id="lockedStatusPill" title="Focus lock active">
+            <span id="elapsedTimer">0m 00s</span>
+          </span>
+          <span class="locked-timer break-timer mono hidden" id="breakStatusPill" title="Break active">
+            <span id="breakHeaderTimer">BREAK · 0m 00s</span>
+          </span>
+        </div>
+      </header>
+
+      <nav class="mode-switcher" id="modeSwitcher" role="tablist" aria-label="UntilDone Mode">
+        <button type="button" class="mode-tab active" id="modeFocusBtn" data-app-mode="focus" role="tab" aria-selected="true">
+          <span class="mode-dot" id="focusModeDot" aria-hidden="true"></span>
+          <span>Focus Lock</span>
+        </button>
+        <button type="button" class="mode-tab" id="modeQuizBtn" data-app-mode="quiz" role="tab" aria-selected="false">
+          <span class="mode-dot" id="quizModeDot" aria-hidden="true"></span>
+          <span>New Tab Quiz</span>
+          <kbd class="kbd-inline">Q</kbd>
+        </button>
+      </nav>
+
+      <div id="errorBanner" class="banner banner-error hidden" role="alert"></div>
+      <div id="hostPermissionBanner" class="banner banner-warn hidden" role="status">
+        <div class="banner-reload-row">
+          <span>Site access needed to block sites &amp; verify AI chats.</span>
+          <button type="button" class="banner-warn-btn" id="grantHostPermBtn">Grant access</button>
+        </div>
+      </div>
+
+      <!-- VIEW 1: SETUP (UNLOCKED) -->
+      <main id="setupView" class="view hidden">
+        <!-- Contract Box: Goal + Indented Checklist -->
+        <section class="contract-box">
+          <input
+            id="goalTitle"
+            class="goal-input"
+            type="text"
+            placeholder="What are you finishing?"
+            maxlength="200"
+            autocomplete="off"
+          />
+
+          <div class="criteria-area">
+            <div class="criteria-list-edit" id="criteriaEditList"></div>
+            <div class="criterion-add-row">
+              <span class="sq-check" aria-hidden="true"></span>
+              <input
+                id="criterionAddInput"
+                class="criterion-input"
+                type="text"
+                placeholder="Add a completion criterion…"
+                maxlength="180"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Rules: Tabs + Unified Tag Flow Box -->
+        <section class="rules-section">
+          <div class="tabs-bar">
+            <div class="tabs-group" role="tablist" aria-label="Blocking Mode">
+              <button type="button" class="tab-btn active" role="tab" data-mode="blocklist" id="modeBlocklistBtn">
+                Blocklist <span class="tab-count mono" id="blockCountLabel">0</span>
+              </button>
+              <button type="button" class="tab-btn" role="tab" data-mode="allowlist" id="modeAllowlistBtn">
+                Allowlist <span class="tab-count mono" id="allowCountLabel">0</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="quick-site-btn hidden"
+              id="quickBlockCurrentBtn"
+              title="Add current site to blocklist (B)"
+            >
+              <span class="quick-site-prefix" id="quickBlockPrefix">+</span>
+              <span class="quick-site-domain mono" id="quickBlockDomain"></span>
+              <kbd class="kbd-inline" id="quickBlockKbd">B</kbd>
+            </button>
+          </div>
+
+          <div class="unified-tag-box" id="domainTagBox">
+            <div class="tag-pills" id="domainPills"></div>
+            <input
+              id="domainTagInput"
+              class="inline-tag-input mono"
+              type="text"
+              placeholder="+ add domain…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+
+          <div class="rule-caption hidden" id="ruleCaption"></div>
+        </section>
+
+        <button type="button" class="btn btn-primary btn-cta" id="lockBtn">
+          <span class="cta-label" id="lockBtnLabel">Lock Browser</span>
+          <kbd class="keycap" id="lockKeycap">⌘↵</kbd>
+        </button>
+
+        <div class="shortcut-hints-bar" aria-hidden="true">
+          <span class="shortcut-hint-item"><kbd class="kbd-inline" id="openExtShortcutKey">⌘⇧U</kbd> open</span>
+          <span class="shortcut-dot">·</span>
+          <span class="shortcut-hint-item"><kbd class="kbd-inline">H</kbd> history</span>
+          <span class="shortcut-dot">·</span>
+          <span class="shortcut-hint-item"><kbd class="kbd-inline" id="prefsShortcutKey">⌘,</kbd> prefs</span>
+        </div>
+      </main>
+
+      <!-- VIEW 1A: UNLOCKED CONFIRMATION (LINEAR-STYLE) -->
+      <main id="unlockedConfirmView" class="view hidden" aria-live="polite">
+        <div class="confirm-card">
+          <div class="confirm-badge-row">
+            <span class="confirm-badge" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M3.5 8.5L6.5 11.5L12.5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="confirm-eyebrow mono">VERIFIED · SESSION COMPLETE</span>
+          </div>
+
+          <h2 class="confirm-title">Browser unlocked</h2>
+          <p class="confirm-goal" id="confirmGoalTitle"></p>
+
+          <div class="confirm-meta">
+            <span class="confirm-meta-label">Focus duration</span>
+            <span class="confirm-meta-value mono" id="confirmDurationStat">0m</span>
+          </div>
+          <div class="confirm-meta confirm-meta-sub hidden" id="confirmBreaksRow">
+            <span class="confirm-meta-label">Earned breaks</span>
+            <span class="confirm-meta-value mono" id="confirmBreaksStat">0</span>
+          </div>
+        </div>
+
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-primary btn-cta" id="confirmNewSessionBtn">
+            <span class="cta-label">New session</span>
+            <kbd class="keycap" id="confirmNewKeycap">↵</kbd>
+          </button>
+          <button type="button" class="btn btn-ghost confirm-secondary-btn" id="confirmHistoryBtn">
+            <span>View history</span>
+            <kbd class="kbd-inline">H</kbd>
+          </button>
+        </div>
+      </main>
+
+      <!-- VIEW 1B: PREFERENCES (Unboxed full-width list) -->
+      <main id="settingsView" class="view hidden">
+        <div class="flat-list">
+          <div class="flat-row-col">
+            <span class="setting-title">AI verifiers</span>
+            <div class="provider-chips" id="chatbotsContainer"></div>
+          </div>
+
+          <label class="flat-row switch-row" for="guardExtensionsCheckbox">
+            <div class="setting-copy">
+              <span class="setting-title">Guard extensions page</span>
+              <span class="setting-sub">Block <code class="mono" id="guardExtensionsUrlCode">chrome://extensions</code> while locked.</span>
+            </div>
+            <span class="switch">
+              <input type="checkbox" id="guardExtensionsCheckbox" checked />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+
+          <label class="flat-row switch-row" for="autoSendCheckbox">
+            <div class="setting-copy">
+              <span class="setting-title">Auto-send audit prompt</span>
+              <span class="setting-sub">Send the prompt as soon as it's pasted into the chat.</span>
+            </div>
+            <span class="switch">
+              <input type="checkbox" id="autoSendCheckbox" checked />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+
+          <div class="flat-row">
+            <div class="setting-copy">
+              <label class="setting-title" for="allowCooldownMin">Allowlist edit delay</label>
+            </div>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-step-target="allowCooldownMin" data-step="-1" aria-label="Decrease allowlist edit delay">−</button>
+              <input type="number" id="allowCooldownMin" class="stepper-input mono" min="1" max="60" value="3" />
+              <span class="stepper-unit mono">min</span>
+              <button type="button" class="stepper-btn" data-step-target="allowCooldownMin" data-step="1" aria-label="Increase allowlist edit delay">+</button>
+            </div>
+          </div>
+
+          <div class="flat-row">
+            <div class="setting-copy">
+              <label class="setting-title" for="emergencyCooldownMin">Emergency unlock</label>
+              <span class="setting-sub">Delay before forced exit.</span>
+            </div>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-step-target="emergencyCooldownMin" data-step="-1" aria-label="Decrease emergency cooldown">−</button>
+              <input type="number" id="emergencyCooldownMin" class="stepper-input mono" min="1" max="120" value="10" />
+              <span class="stepper-unit mono">min</span>
+              <button type="button" class="stepper-btn" data-step-target="emergencyCooldownMin" data-step="1" aria-label="Increase emergency cooldown">+</button>
+            </div>
+          </div>
+
+          <label class="flat-row switch-row" for="breaksEnabledCheckbox">
+            <div class="setting-copy">
+              <span class="setting-title">Allow earned breaks</span>
+              <span class="setting-sub">Earn timed breaks via AI progress check.</span>
+            </div>
+            <span class="switch">
+              <input type="checkbox" id="breaksEnabledCheckbox" checked />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+
+          <div class="flat-row" id="maxBreakRow">
+            <div class="setting-copy">
+              <label class="setting-title" for="maxBreakMin">Max break length</label>
+              <span class="setting-sub">Longest break per check.</span>
+            </div>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-step-target="maxBreakMin" data-step="-5" aria-label="Decrease max break length">−</button>
+              <input type="number" id="maxBreakMin" class="stepper-input mono" min="5" max="60" value="20" />
+              <span class="stepper-unit mono">min</span>
+              <button type="button" class="stepper-btn" data-step-target="maxBreakMin" data-step="5" aria-label="Increase max break length">+</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- VIEW 1C: SESSION HISTORY (Unboxed full-width list) -->
+      <main id="historyView" class="view hidden">
+        <div class="history-summary">
+          <span class="setting-sub">Deep work this week</span>
+          <span class="history-stat-value mono" id="weeklyDeepWorkStat">0m</span>
+        </div>
+
+        <section class="history-list" id="historyList"></section>
+      </main>
+
+      <!-- VIEW 2: ACTIVE SESSION (LOCKED — MINIMAL PRIMARY) -->
+      <main id="lockedView" class="view hidden">
+        <section class="contract-box contract-sealed">
+          <h1 class="goal-heading" id="lockedGoalTitle"></h1>
+          <div class="checklist-wrap" id="lockedCriteriaList"></div>
+        </section>
+
+        <section class="audit-feedback hidden" id="auditFeedbackBox" aria-live="polite">
+          <div class="audit-feedback-head">
+            <span class="field-label" id="auditFeedbackLabel">Still to do · last audit</span>
+            <span class="audit-feedback-time mono" id="auditFeedbackTime"></span>
+          </div>
+          <ul class="audit-feedback-list" id="auditFeedbackList"></ul>
+          <p class="audit-feedback-next hidden" id="auditFeedbackNext"></p>
+        </section>
+
+        <section class="verify-dock">
+          <div class="dock-tabs" id="verifyDockTabs" role="tablist" aria-label="Verification Type">
+            <button type="button" class="dock-tab active" id="dockModeGoalBtn" data-dock-mode="goal" role="tab" aria-selected="true">
+              Finish goal
+            </button>
+            <button type="button" class="dock-tab" id="dockModeBreakBtn" data-dock-mode="break" role="tab" aria-selected="false">
+              <span>Earn break</span>
+              <kbd class="kbd-inline">T</kbd>
+            </button>
+          </div>
+          <div class="break-context-bar hidden" id="breakContextBar">
+            <span class="break-context-text mono" id="breakContextText"></span>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-dock-cta" id="copyPromptBtn">
+            <span class="cta-label" id="copyPromptLabel">Copy Verification Prompt</span>
+            <kbd class="keycap" id="verifyKeycap">⌘↵</kbd>
+          </button>
+
+          <div class="verify-dock-providers">
+            <div class="verifier-grid" id="chatbotQuickLinks"></div>
+          </div>
+
+          <div class="receipt-verify-bar" id="receiptVerifyBar">
+            <div class="receipt-input-wrap">
+              <input
+                type="text"
+                class="receipt-inline-input mono"
+                id="manualReceiptInput"
+                placeholder="Paste GOAL_DONE:…"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <kbd class="kbd-inline receipt-focus-kbd" id="receiptFocusKbd" aria-hidden="true">V</kbd>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm receipt-submit-btn" id="manualVerifyBtn">
+              <span>Verify</span>
+              <kbd class="kbd-inline">↵</kbd>
+            </button>
+          </div>
+        </section>
+
+        <div class="verifier-debug-line hidden" id="lockedVerifierStatus"></div>
+
+        <button type="button" class="quick-block-row hidden" id="lockedQuickBlockBtn">
+          <span class="quick-block-copy">
+            <span class="quick-block-action" id="lockedQuickBlockAction">Block</span>
+            <span class="quick-block-domain mono" id="lockedQuickBlockDomain"></span>
+          </span>
+          <kbd class="kbd-inline">B</kbd>
+        </button>
+
+        <button type="button" class="footer-nav-row" id="openLockedRulesBtn">
+          <span class="footer-nav-label">Rules &amp; overrides</span>
+          <span class="footer-nav-meta">
+            <span class="mono" id="lockedPolicySummary"></span>
+            <span class="blocked-stat mono hidden" id="lockedBlockedCounter"></span>
+            <kbd class="kbd-inline">R</kbd>
+            <span class="nav-chevron" aria-hidden="true">›</span>
+          </span>
+        </button>
+      </main>
+
+      <!-- VIEW 2A: ON BREAK (TIMED PAUSE DURING LOCKED SESSION) -->
+      <main id="onBreakView" class="view hidden" aria-live="polite">
+        <div class="break-card">
+          <div class="break-eyebrow-row">
+            <div class="break-eyebrow-left">
+              <span class="break-badge" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                  <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M8 4.8V8l2.2 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="break-eyebrow mono">ON BREAK</span>
+            </div>
+            <span class="break-progress-chip mono hidden" id="breakProgressChip"></span>
+          </div>
+
+          <div class="break-countdown mono" id="breakRemainingTimer">0m 00s</div>
+
+          <div class="break-progress-track" aria-hidden="true">
+            <div class="break-progress-fill" id="breakProgressFill"></div>
+          </div>
+
+          <p class="break-summary" id="breakEarnedSummary"></p>
+          <ul class="break-credited-list hidden" id="breakCreditedList"></ul>
+
+          <div class="break-meta">
+            <span class="break-meta-goal" id="breakGoalTitle"></span>
+            <span class="break-meta-work mono" id="breakFocusBanked"></span>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-cta" id="endBreakEarlyBtn">
+          <span class="cta-label">Resume Focus Early</span>
+          <kbd class="keycap" id="endBreakKeycap">⌘↵</kbd>
+        </button>
+
+        <button type="button" class="footer-nav-row" id="openBreakRulesBtn">
+          <span class="footer-nav-label">Rules &amp; overrides</span>
+          <span class="footer-nav-meta">
+            <span class="mono" id="breakPolicySummary"></span>
+            <kbd class="kbd-inline">R</kbd>
+            <span class="nav-chevron" aria-hidden="true">›</span>
+          </span>
+        </button>
+      </main>
+
+      <!-- VIEW 2B: ACTIVE SESSION RULES & OVERRIDES (SUBVIEW) -->
+      <main id="lockedRulesView" class="view hidden">
+        <div class="subview-section">
+          <div class="policy-block">
+            <span class="field-label" id="lockedPolicyModeLabel">Blocked domains</span>
+            <div class="pill-tags-wrap" id="lockedDomainsChips"></div>
+            <div id="lockedChatbotsWrapper" class="hidden">
+              <span class="field-label sub-gap">AI verifiers</span>
+              <div class="pill-tags-wrap" id="lockedChatbotsChips"></div>
+            </div>
+          </div>
+
+          <div id="blockDomainSection" class="recovery-block hidden">
+            <div class="revise-header-row">
+              <span class="field-label">Block another site</span>
+              <button type="button" class="text-action-btn hidden" id="rulesQuickBlockBtn">
+                <span class="mono" id="rulesQuickBlockLabel"></span>
+                <kbd class="kbd-inline">B</kbd>
+              </button>
+            </div>
+            <div class="row-gap">
+              <input
+                type="text"
+                class="flat-input mono"
+                id="blockDomainInput"
+                placeholder="reddit.com"
+              />
+              <button type="button" class="btn btn-secondary btn-sm" id="addBlockDomainBtn">
+                Block
+              </button>
+            </div>
+          </div>
+
+          <div id="allowDomainSection" class="recovery-block hidden">
+            <span class="field-label">Allow an extra site</span>
+            <div id="allowDomainIdle" class="row-gap">
+              <input
+                type="text"
+                class="flat-input mono"
+                id="allowDomainInput"
+                placeholder="docs.python.org"
+              />
+              <button type="button" class="btn btn-secondary btn-sm" id="requestAllowBtn">
+                Request
+              </button>
+            </div>
+            <div id="allowDomainPending" class="pending-box hidden">
+              <span id="allowDomainStatusText"></span>
+              <div class="row-gap">
+                <button type="button" class="btn btn-secondary btn-sm hidden" id="completeAllowBtn">
+                  Allow now
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="cancelAllowBtn">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="subview-section">
+          <div class="revise-goal-wrap">
+            <div class="revise-header-row">
+              <span class="field-label">Sealed goal</span>
+              <button type="button" class="text-action-btn" id="editLockedGoalBtn">
+                <span>Revise</span>
+                <kbd class="kbd-inline">E</kbd>
+              </button>
+            </div>
+            <div class="edit-goal-box hidden" id="editGoalForm">
+              <input
+                type="text"
+                id="editGoalInput"
+                class="edit-inline-input"
+                placeholder="Updated goal title…"
+                maxlength="200"
+              />
+              <textarea
+                id="editCriteriaInput"
+                class="clean-textarea"
+                rows="3"
+                placeholder="One criterion per line…"
+              ></textarea>
+              <div class="row-gap">
+                <button type="button" class="btn btn-primary btn-sm" id="saveGoalEditBtn">
+                  Save goal
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="cancelGoalEditBtn">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="subview-section subview-section-last">
+          <div class="recovery-block">
+            <div id="emergencyIdle">
+              <button type="button" class="btn btn-ghost-danger btn-full" id="requestEmergencyBtn">
+                Emergency unlock
+              </button>
+            </div>
+
+            <div id="emergencyHoldStage" class="friction-box hidden">
+              <button type="button" class="hold-btn" id="holdEmergencyBtn">
+                <svg class="hold-ring" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle class="hold-ring-bg" cx="12" cy="12" r="10" />
+                  <circle class="hold-ring-fg" id="holdRingCircle" cx="12" cy="12" r="10" />
+                </svg>
+                <span id="holdEmergencyLabel">Hold 5s to continue</span>
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" id="cancelEmergencyHoldBtn">
+                Cancel
+              </button>
+            </div>
+
+            <div id="emergencyPhraseStage" class="friction-box hidden">
+              <div class="phrase-prompt" id="emergencyPhraseText"></div>
+              <input
+                type="text"
+                class="flat-input"
+                id="emergencyPhraseInput"
+                placeholder="Type the sentence above (paste disabled)…"
+                autocomplete="off"
+              />
+              <div class="row-gap">
+                <button type="button" class="btn btn-danger btn-sm" id="submitEmergencyPhraseBtn" disabled>
+                  Start cooldown
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="cancelEmergencyPhraseBtn">
+                  Cancel
+                </button>
+              </div>
+            </div>
+
+            <div id="emergencyPending" class="pending-box hidden">
+              <span id="emergencyStatusText"></span>
+              <div class="row-gap">
+                <button type="button" class="btn btn-danger btn-sm hidden" id="completeEmergencyBtn">
+                  Confirm unlock
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="cancelEmergencyBtn">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- VIEW 3: NEW TAB QUIZ MODE -->
+      <main id="quizModeView" class="view hidden">
+        <label class="quiz-toggle-card switch-row" for="quizEnabledCheckbox">
+          <div class="setting-copy">
+            <span class="setting-title">New Tab Quiz</span>
+            <span class="setting-sub" id="quizStatusSub">Paused — normal New Tab</span>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="quizEnabledCheckbox" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <div class="flat-list quiz-settings-list">
+          <div class="flat-row">
+            <div class="setting-copy">
+              <label class="setting-title" for="quizCountInput">Questions per tab</label>
+              <span class="setting-sub">Solved before opening a new tab.</span>
+            </div>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-step-target="quizCountInput" data-step="-1" aria-label="Decrease questions per tab">−</button>
+              <input type="number" id="quizCountInput" class="stepper-input mono" min="1" max="10" value="2" />
+              <span class="stepper-unit mono">Qs</span>
+              <button type="button" class="stepper-btn" data-step-target="quizCountInput" data-step="1" aria-label="Increase questions per tab">+</button>
+            </div>
+          </div>
+
+          <div class="flat-row">
+            <div class="setting-copy">
+              <label class="setting-title" for="quizGraceInput">Grace period</label>
+              <span class="setting-sub">0 = prompt on every new tab.</span>
+            </div>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-step-target="quizGraceInput" data-step="-5" aria-label="Decrease grace period">−</button>
+              <input type="number" id="quizGraceInput" class="stepper-input mono" min="0" max="60" value="0" />
+              <span class="stepper-unit mono">min</span>
+              <button type="button" class="stepper-btn" data-step-target="quizGraceInput" data-step="5" aria-label="Increase grace period">+</button>
+            </div>
+          </div>
+
+          <div class="flat-row-col hidden" id="quizTagFilterRow">
+            <span class="setting-title">Topic filter</span>
+            <div class="provider-chips" id="quizTagChips"></div>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-cta" id="openQuestionsBankBtn">
+          <span class="cta-label">Manage Questions &amp; LaTeX</span>
+          <span class="count-pill mono" id="quizDeckCountBadge">0</span>
+        </button>
+
+        <div class="quiz-action-grid">
+          <button type="button" class="btn btn-secondary btn-sm" id="quickAddToggleBtn">
+            + Quick
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="openBulkQuestionsBtn">
+            Bulk JSON
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="openPracticeQuizBtn">
+            Practice
+          </button>
+        </div>
+
+        <section class="quiz-quick-add hidden" id="quickAddDrawer">
+          <div class="quiz-quick-row">
+            <select id="quickAddTypeSelect" class="flat-select" aria-label="Question type">
+              <option value="flashcard">Flashcard (Markdown / LaTeX)</option>
+              <option value="exact">Exact answer</option>
+            </select>
+            <input
+              type="text"
+              id="quickAddTagsInput"
+              class="flat-input"
+              placeholder="Tags (e.g. math)"
+              autocomplete="off"
+            />
+          </div>
+          <textarea
+            id="quickAddPromptInput"
+            class="clean-textarea"
+            rows="2"
+            placeholder="Prompt (supports **bold** and $LaTeX$)…"
+          ></textarea>
+          <textarea
+            id="quickAddAnswerInput"
+            class="clean-textarea"
+            rows="2"
+            placeholder="Reference solution (or accepted answers, one per line)…"
+          ></textarea>
+          <div class="quiz-quick-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="quickAddCancelBtn">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm" id="quickAddSaveBtn">Save question</button>
+          </div>
+        </section>
+
+        <div class="quiz-stats-bar mono" id="quizStatsBar">0 tabs unlocked · 0 answered</div>
+      </main>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

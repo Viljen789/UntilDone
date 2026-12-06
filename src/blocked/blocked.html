@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Focus Lock Active — UntilDone</title>
+    <link rel="stylesheet" href="blocked.css" />
+  </head>
+  <body>
+    <div class="page">
+      <div class="shell">
+        <header class="top-bar">
+          <div class="brand">
+            <span class="status-led" id="statusDot" aria-hidden="true"></span>
+            <span class="brand-name">UntilDone</span>
+          </div>
+
+          <span class="status-pill" id="statusPill">
+            <span id="statusText">LOCKED</span>
+            <span class="sep" id="statusSep">·</span>
+            <span class="mono" id="elapsedTimer">0m 00s</span>
+            <span class="mono hidden" id="breakHeaderTimer">BREAK · 0m 00s</span>
+          </span>
+        </header>
+
+        <div id="errorBanner" class="banner banner-error hidden" role="alert"></div>
+
+        <!-- Unlocked State -->
+        <section id="unlockedState" class="surface-card center-card hidden">
+          <h1>Browser unlocked</h1>
+          <p class="muted-text">
+            Your session is complete. You can return to your destination or start a new goal from the toolbar icon.
+          </p>
+          <div class="actions-center">
+            <button type="button" class="btn btn-primary hidden" id="continueToUrlBtn">
+              Continue to original page
+            </button>
+          </div>
+        </section>
+
+        <!-- On Break State -->
+        <section id="breakState" class="surface-card center-card break-card-hero hidden" aria-live="polite">
+          <div class="break-hero-top">
+            <span class="break-eyebrow mono">BREAK ACTIVE</span>
+            <span class="break-progress-chip mono hidden" id="blockedBreakProgressChip"></span>
+          </div>
+          <h1>Break active</h1>
+          <div class="break-countdown mono" id="breakRemainingTimer">0m 00s</div>
+          <div class="break-progress-track" aria-hidden="true">
+            <div class="break-progress-fill" id="breakProgressFill"></div>
+          </div>
+          <p class="muted-text" id="blockedBreakSummary"></p>
+          <p class="muted-text break-ext-note hidden" id="blockedExtensionsNote">
+            chrome://extensions remains protected during breaks.
+          </p>
+          <div class="actions-center">
+            <button type="button" class="btn btn-primary hidden" id="breakContinueToUrlBtn">
+              Continue to original page
+            </button>
+            <button type="button" class="btn btn-secondary" id="endBreakEarlyBtn">
+              Resume focus early
+            </button>
+          </div>
+        </section>
+
+        <!-- Locked State -->
+        <div id="lockedState" class="layout-grid hidden">
+          <section class="surface-card hero-card accented-card">
+            <div class="reason-line" id="blockReasonBadge">Blocked by focus policy</div>
+            <h1 id="goalTitle">Stay on track</h1>
+            <p class="blocked-target mono hidden" id="blockedUrlText"></p>
+
+            <div class="checklist-wrap" id="criteriaList"></div>
+          </section>
+
+          <section class="surface-card">
+            <h2>Verify completion</h2>
+            <p class="muted-text" id="verifyCardDesc">
+              Copy the audit prompt into your AI conversation. UntilDone unlocks automatically once your work is verified.
+            </p>
+
+            <div class="verify-dock">
+              <div class="dock-tabs" id="verifyDockTabs" role="tablist" aria-label="Verification Type">
+                <button type="button" class="dock-tab active" id="dockModeGoalBtn" data-dock-mode="goal" role="tab" aria-selected="true">
+                  Finish goal
+                </button>
+                <button type="button" class="dock-tab" id="dockModeBreakBtn" data-dock-mode="break" role="tab" aria-selected="false">
+                  <span>Earn break</span>
+                  <kbd class="kbd-inline">T</kbd>
+                </button>
+              </div>
+              <div class="break-context-bar hidden" id="breakContextBar">
+                <span class="break-context-text mono" id="breakContextText"></span>
+              </div>
+
+              <button type="button" class="btn btn-primary btn-dock-cta" id="copyPromptBtn">
+                <span class="cta-label" id="copyPromptLabel">Copy Verification Prompt</span>
+                <kbd class="keycap" id="verifyKeycap">⌘↵</kbd>
+              </button>
+              <div class="verify-dock-providers">
+                <div class="verifier-grid" id="chatbotLinks"></div>
+              </div>
+            </div>
+
+            <div class="hairline"></div>
+            <div class="field-label">Manual receipt fallback</div>
+            <div class="row-gap">
+              <input
+                type="text"
+                class="clean-input mono"
+                id="manualReceiptInput"
+                placeholder="GOAL_DONE:s_...:c_...:CODE-123"
+              />
+              <button type="button" class="btn btn-secondary" id="manualVerifyBtn">
+                Verify
+              </button>
+            </div>
+          </section>
+
+          <section class="surface-card">
+            <div class="card-head">
+              <h2>Policy &amp; overrides</h2>
+              <span class="mode-tag" id="policyModeText">Blocklist</span>
+            </div>
+
+            <div class="policy-group">
+              <div class="field-label" id="domainsHeading">Blocked domains</div>
+              <div class="pill-tags-wrap" id="domainsChips"></div>
+              <div id="verifiersWrapper" class="hidden">
+                <div class="field-label sub-gap">AI verifiers</div>
+                <div class="pill-tags-wrap" id="verifiersChips"></div>
+              </div>
+            </div>
+
+            <div id="blockDomainSection" class="recovery-block hidden">
+              <div class="hairline"></div>
+              <div class="field-label">Block another site</div>
+              <div class="row-gap">
+                <input
+                  type="text"
+                  class="clean-input mono"
+                  id="blockDomainInput"
+                  placeholder="reddit.com"
+                />
+                <button type="button" class="btn btn-secondary" id="addBlockDomainBtn">
+                  Block
+                </button>
+              </div>
+            </div>
+
+            <div id="allowDomainSection" class="recovery-block hidden">
+              <div class="hairline"></div>
+              <div class="field-label">Temporary login / SSO pass (2 min)</div>
+              <div class="row-gap">
+                <input
+                  type="text"
+                  class="clean-input"
+                  id="tempAllowInput"
+                  placeholder="e.g. accounts.google.com"
+                />
+                <button type="button" class="btn btn-secondary" id="grantTempAllowBtn">
+                  Allow 2m
+                </button>
+              </div>
+              <div class="temp-status hidden" id="tempAllowStatus"></div>
+
+              <div class="hairline"></div>
+              <div class="field-label">Add site to allowlist (cooldown)</div>
+              <div id="allowDomainIdle" class="row-gap">
+                <input
+                  type="text"
+                  class="clean-input"
+                  id="allowDomainInput"
+                  placeholder="e.g. docs.python.org"
+                />
+                <button type="button" class="btn btn-secondary" id="requestAllowBtn">
+                  Request
+                </button>
+              </div>
+              <div id="allowDomainPending" class="pending-box hidden">
+                <span id="allowDomainStatusText"></span>
+                <div class="row-gap">
+                  <button type="button" class="btn btn-secondary btn-sm hidden" id="completeAllowBtn">
+                    Allow now
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="cancelAllowBtn">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="hairline"></div>
+            <div class="recovery-block">
+              <div class="field-label">Emergency override</div>
+              <div id="emergencyIdle">
+                <button type="button" class="btn btn-danger-ghost" id="requestEmergencyBtn">
+                  Emergency unlock
+                </button>
+              </div>
+
+              <div id="emergencyHoldStage" class="friction-box hidden">
+                <button type="button" class="hold-btn" id="holdEmergencyBtn">
+                  <svg class="hold-ring" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle class="hold-ring-bg" cx="12" cy="12" r="10" />
+                    <circle class="hold-ring-fg" id="holdRingCircle" cx="12" cy="12" r="10" />
+                  </svg>
+                  <span id="holdEmergencyLabel">Hold 5s to continue</span>
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="cancelEmergencyHoldBtn">
+                  Cancel
+                </button>
+              </div>
+
+              <div id="emergencyPhraseStage" class="friction-box hidden">
+                <div class="phrase-prompt" id="emergencyPhraseText"></div>
+                <input
+                  type="text"
+                  class="clean-input"
+                  id="emergencyPhraseInput"
+                  placeholder="Type the sentence above (paste disabled)…"
+                  autocomplete="off"
+                />
+                <div class="row-gap">
+                  <button type="button" class="btn btn-danger btn-sm" id="submitEmergencyPhraseBtn" disabled>
+                    Start cooldown
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="cancelEmergencyPhraseBtn">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+
+              <div id="emergencyPending" class="pending-box hidden">
+                <span id="emergencyStatusText"></span>
+                <div class="row-gap">
+                  <button type="button" class="btn btn-danger btn-sm hidden" id="completeEmergencyBtn">
+                    Confirm unlock
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="cancelEmergencyBtn">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="blocked.js"></script>
+  </body>
+</html>

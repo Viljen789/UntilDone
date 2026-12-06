@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>New Tab Check — UntilDone</title>
+    <link rel="stylesheet" href="../vendor/katex/katex.min.css" />
+    <link rel="stylesheet" href="quiz.css" />
+  </head>
+  <body>
+    <div class="page">
+      <div class="shell">
+        <header class="top-bar">
+          <div class="brand">
+            <span class="status-led" id="quizLed" aria-hidden="true"></span>
+            <span class="brand-name">UntilDone</span>
+            <span class="brand-sep">·</span>
+            <span class="brand-sub" id="modeLabel">New Tab Quiz</span>
+          </div>
+
+          <div class="top-right">
+            <span class="target-pill mono hidden" id="targetHostPill"></span>
+            <span class="progress-pill mono hidden" id="progressText">1 / 2</span>
+            <button type="button" class="text-link-btn" id="openBankTopBtn">Question Bank</button>
+          </div>
+        </header>
+
+        <div class="progress-track hidden" id="progressTrack" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <!-- EMPTY DECK VIEW -->
+        <section class="card center-card hidden" id="emptyQuizView">
+          <h1>No active questions</h1>
+          <p class="muted-text">
+            Add at least one enabled question (or clear your topic filter) to activate New Tab Quiz prompts.
+          </p>
+          <div class="actions-row">
+            <button type="button" class="btn btn-primary" id="emptyOpenBankBtn">
+              Open Question Bank
+            </button>
+            <button type="button" class="btn btn-secondary" id="emptyContinueBtn">
+              Continue anyway
+            </button>
+          </div>
+        </section>
+
+        <!-- ACTIVE QUESTION CARD -->
+        <section class="card quiz-card hidden" id="quizCard" aria-live="polite">
+          <div class="q-meta-row">
+            <div class="q-meta-left">
+              <span class="q-type-badge" id="qTypeBadge">FLASHCARD</span>
+              <div class="q-tags" id="qTagsWrap"></div>
+            </div>
+            <button type="button" class="hint-btn hidden" id="toggleHintBtn">
+              <span>Hint</span>
+              <kbd class="kbd-inline">H</kbd>
+            </button>
+          </div>
+
+          <div class="hint-box rt-content hidden" id="hintBox"></div>
+
+          <div class="prompt-body rt-content" id="promptDisplay"></div>
+
+          <!-- FLASHCARD INTERACTION -->
+          <div class="answer-area hidden" id="flashcardArea">
+            <div class="scratchpad-wrap">
+              <div class="scratchpad-head">
+                <label class="field-label" for="scratchpadInput">Scratchpad (optional · supports $LaTeX$)</label>
+                <button type="button" class="text-link-btn" id="toggleScratchPreviewBtn">Preview</button>
+              </div>
+              <textarea
+                id="scratchpadInput"
+                class="clean-textarea"
+                rows="3"
+                placeholder="Jot down your steps or formula before revealing…"
+              ></textarea>
+              <div class="scratch-preview rt-content hidden" id="scratchpadPreview"></div>
+            </div>
+
+            <div class="reveal-bar" id="flashcardRevealBar">
+              <button type="button" class="btn btn-primary btn-wide" id="revealSolutionBtn">
+                <span>Reveal solution</span>
+                <kbd class="keycap" id="revealKeycap">Space</kbd>
+              </button>
+            </div>
+
+            <div class="solution-panel hidden" id="solutionPanel">
+              <div class="solution-label mono">SOLUTION</div>
+              <div class="solution-body rt-content" id="solutionDisplay"></div>
+              <div class="grade-actions">
+                <button type="button" class="btn btn-secondary btn-grade-again" id="gradeAgainBtn">
+                  <span>Again</span>
+                  <kbd class="kbd-inline">1</kbd>
+                </button>
+                <button type="button" class="btn btn-primary btn-grade-good" id="gradeGotItBtn">
+                  <span>Got it</span>
+                  <kbd class="keycap">2</kbd>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- EXACT ANSWER INTERACTION -->
+          <div class="answer-area hidden" id="exactArea">
+            <form class="exact-form" id="exactForm">
+              <input
+                type="text"
+                id="exactInput"
+                class="clean-input exact-input"
+                placeholder="Type your answer…"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="submit" class="btn btn-primary" id="exactCheckBtn">Check</button>
+            </form>
+
+            <div class="feedback-row hidden" id="exactFeedbackRow">
+              <div class="feedback-msg" id="exactFeedbackMsg"></div>
+              <div class="feedback-explanation rt-content hidden" id="exactExplanationDisplay"></div>
+              <div class="feedback-actions">
+                <button type="button" class="btn btn-ghost btn-sm hidden" id="exactSkipBtn">
+                  Reveal &amp; skip (won't count)
+                </button>
+                <button type="button" class="btn btn-primary hidden" id="exactNextBtn">
+                  <span>Continue</span>
+                  <kbd class="keycap">↵</kbd>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- MULTIPLE CHOICE INTERACTION -->
+          <div class="answer-area hidden" id="mcqArea">
+            <div class="mcq-options" id="mcqOptionsList"></div>
+            <div class="feedback-row hidden" id="mcqFeedbackRow">
+              <div class="feedback-msg" id="mcqFeedbackMsg"></div>
+              <div class="feedback-explanation rt-content hidden" id="mcqExplanationDisplay"></div>
+              <div class="feedback-actions">
+                <button type="button" class="btn btn-primary" id="mcqNextBtn">
+                  <span>Continue</span>
+                  <kbd class="keycap">↵</kbd>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- UNLOCKED LAUNCHER VIEW -->
+        <section class="card center-card launcher-card hidden" id="launcherView">
+          <div class="unlock-badge-row">
+            <span class="unlock-icon" aria-hidden="true">✓</span>
+            <span class="unlock-eyebrow mono" id="launcherEyebrow">TAB UNLOCKED</span>
+          </div>
+          <h1>Ready to browse</h1>
+          <p class="muted-text" id="launcherSubtitle"></p>
+
+          <form class="launcher-form" id="launcherSearchForm">
+            <input
+              type="text"
+              id="launcherSearchInput"
+              class="clean-input launcher-input"
+              placeholder="Search Google or enter a URL…"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn btn-primary">Go</button>
+          </form>
+
+          <div class="actions-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="launcherManageBtn">
+              Manage questions
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="launcherPracticeBtn">
+              Practice more
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script type="module" src="quiz.js"></script>
+  </body>
+</html>
